@@ -1,0 +1,16 @@
+# Production-style compose: build frontend, serve API with gunicorn only.
+# Usage: docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d
+services:
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile.prod
+      args:
+        VITE_API_URL: ${VITE_API_URL:-http://localhost:8000}
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+
+  backend:
+    volumes: []  # no source mount in prod

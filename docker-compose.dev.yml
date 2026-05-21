@@ -1,0 +1,8 @@
+# Dev overrides: Django runserver + hot reload (use with main compose file)
+services:
+  backend:
+    entrypoint: []
+    command: >
+      sh -c "python manage.py migrate --noinput &&
+             python manage.py seed_demo &&
+             python manage.py runserver 0.0.0.0:8000"

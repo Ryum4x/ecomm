@@ -1,33 +1,34 @@
 from django.contrib.auth import get_user_model
-from rest_framework import generics, permissions, status
+from rest_framework import generics, permissions
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework_simplejwt.views import TokenObtainPairView
 
-from .serializers import RegisterSerializer, UserSerializer
+from .serializers import ProfileUpdateSerializer, RegisterSerializer, UserSerializer
 
 User = get_user_model()
 
 
 class RegisterView(generics.CreateAPIView):
-    """Public registration — throttled at framework level for anon users."""
-
     queryset = User.objects.all()
     serializer_class = RegisterSerializer
     permission_classes = [permissions.AllowAny]
 
 
 class MeView(APIView):
-    """Current user profile for the React 'account' page."""
+    """GET profile; PATCH saved address and phone for checkout pre-fill."""
 
     def get(self, request):
         return Response(UserSerializer(request.user).data)
 
+    def patch(self, request):
+        serializer = ProfileUpdateSerializer(
+            request.user, data=request.data, partial=True
+        )
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response(UserSerializer(request.user).data)
+
 
 class CustomTokenObtainPairView(TokenObtainPairView):
-    """
-    Wraps SimpleJWT login; returns access + refresh tokens.
-    Frontend stores tokens in memory/localStorage (see frontend auth module).
-    """
-
     permission_classes = [permissions.AllowAny]

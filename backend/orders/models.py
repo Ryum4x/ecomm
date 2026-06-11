@@ -14,8 +14,8 @@ class OrderStatus(models.TextChoices):
 
 class Order(models.Model):
     """
-    Order header — status tracked for admin dashboard (Amazon-like flow).
-    total is stored so we don't recalculate if catalog prices change.
+    Order header with delivery status and buyer/shipping snapshot.
+    created_at = datetime purchased; status = delivery state for the whole order.
     """
 
     user = models.ForeignKey(
@@ -29,7 +29,20 @@ class Order(models.Model):
         default=OrderStatus.PENDING,
     )
     total = models.DecimalField(max_digits=12, decimal_places=2)
-    shipping_address = models.TextField()
+
+    # Buyer snapshot at checkout
+    buyer_username = models.CharField(max_length=150)
+    buyer_phone = models.CharField(max_length=20, blank=True, default="")
+
+    # Shipping snapshot at checkout
+    shipping_line1 = models.CharField(max_length=200)
+    shipping_line2 = models.CharField(max_length=200, blank=True, default="")
+    shipping_city = models.CharField(max_length=100)
+    shipping_state = models.CharField(max_length=100, blank=True, default="")
+    shipping_postal_code = models.CharField(max_length=20)
+    shipping_country = models.CharField(max_length=100)
+    shipping_address = models.TextField(blank=True, default="")
+
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -37,13 +50,27 @@ class Order(models.Model):
         ordering = ["-created_at"]
 
     def __str__(self):
-        return f"Order #{self.pk} — {self.user.username}"
+        return f"Order #{self.pk} — {self.buyer_username}"
+
+    def format_shipping_address(self) -> str:
+        parts = [
+            self.shipping_line1,
+            self.shipping_line2,
+            self.shipping_city,
+            self.shipping_state,
+            self.shipping_postal_code,
+            self.shipping_country,
+        ]
+        return ", ".join(p for p in parts if p)
+
+    def save(self, *args, **kwargs):
+        if not self.shipping_address:
+            self.shipping_address = self.format_shipping_address()
+        super().save(*args, **kwargs)
 
 
 class OrderItem(models.Model):
-    """
-    Snapshot unit_price at purchase time — realistic e-commerce pattern.
-    """
+    """Line item snapshot: product name, unit price, quantity at purchase time."""
 
     order = models.ForeignKey(Order, on_delete=models.CASCADE, related_name="items")
     product = models.ForeignKey(Product, on_delete=models.PROTECT)

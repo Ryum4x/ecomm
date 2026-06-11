@@ -26,7 +26,41 @@ class RegisterSerializer(serializers.ModelSerializer):
 
 
 class UserSerializer(serializers.ModelSerializer):
+    full_address = serializers.CharField(read_only=True)
+
     class Meta:
         model = User
-        fields = ("id", "username", "is_staff", "date_joined")
-        read_only_fields = fields
+        fields = (
+            "id",
+            "username",
+            "phone_number",
+            "address_line1",
+            "address_line2",
+            "city",
+            "state",
+            "postal_code",
+            "country",
+            "full_address",
+            "is_staff",
+            "date_joined",
+        )
+        read_only_fields = ("id", "username", "is_staff", "date_joined", "full_address")
+
+
+class ProfileUpdateSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = User
+        fields = (
+            "phone_number",
+            "address_line1",
+            "address_line2",
+            "city",
+            "state",
+            "postal_code",
+            "country",
+        )
+
+    def validate_phone_number(self, value):
+        if value and len(value) < 7:
+            raise serializers.ValidationError("Enter a valid phone number.")
+        return value

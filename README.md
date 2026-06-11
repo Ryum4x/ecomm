@@ -71,7 +71,17 @@ deploy/      AWS free-tier deployment guide
 
 ## Local dev without Docker
 
-**Backend** (uses SQLite — no Postgres install needed):
+**One command (Windows):**
+
+```powershell
+.\scripts\start-local.ps1
+```
+
+Opens two terminals (API + Vite). Then go to http://127.0.0.1:5173/login
+
+**Or manually — two terminals:**
+
+Terminal 1 — backend:
 
 ```powershell
 cd backend
@@ -79,24 +89,43 @@ copy .env.example .env.local
 pip install -r requirements.txt
 python manage.py migrate
 python manage.py seed_demo
-python manage.py runserver
+python manage.py runserver 127.0.0.1:8000
 ```
 
-If register fails with “Cannot reach the API”, the backend is not running on port 8000.
-Password must be at least **8 characters** in dev mode.
+Terminal 2 — frontend:
 
-**Frontend:**
-
-```bash
+```powershell
 cd frontend
 npm install
-set VITE_API_URL=http://localhost:8000
 npm run dev
 ```
 
-## Deploy to AWS
+**Login (after `seed_demo`):**
 
-Step-by-step for beginners (RDS + EC2 + Docker): **[deploy/AWS_BEGINNER_GUIDE.md](deploy/AWS_BEGINNER_GUIDE.md)**
+| Username | Password |
+|----------|----------|
+| `admin` | `admin-change-me` |
+
+Or register a new user (password at least **8 characters**).
+
+**Login not working?**
+
+1. Backend must be running — test http://127.0.0.1:8000/api/health/ (should show `{"status":"ok"}`).
+2. Run `python manage.py migrate` if you pulled new code.
+3. Run `python manage.py seed_demo` to reset/create the admin user.
+4. Use http://127.0.0.1:5173 (not only `localhost`) if CORS acts up.
+
+## Deploy
+
+### Render (recommended — free tier)
+
+One-click Blueprint: **[deploy/RENDER.md](deploy/RENDER.md)**  
+Uses `render.yaml` at repo root (Postgres + Django API + React static site).
+
+### AWS
+
+- Beginner manual guide (RDS + EC2 + Docker): **[deploy/AWS_BEGINNER_GUIDE.md](deploy/AWS_BEGINNER_GUIDE.md)**
+- Automated Terraform deployment (ECS Fargate + ALB + RDS): **[deploy/terraform-ecs/README.md](deploy/terraform-ecs/README.md)**
 
 Production env template: [deploy/env.production.example](deploy/env.production.example)
 

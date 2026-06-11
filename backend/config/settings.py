@@ -7,9 +7,11 @@ Security choices explained:
 - CORS restricted to frontend origin in production
 - secure cookies / HSTS only when DEBUG=False (AWS behind HTTPS)
 """
+import os
 from datetime import timedelta
 from pathlib import Path
 
+import dj_database_url
 from decouple import Config, Csv, RepositoryEnv
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -27,6 +29,11 @@ config = Config(RepositoryEnv(str(_env_file))) if _env_file.exists() else Config
 SECRET_KEY = config("SECRET_KEY", default="dev-only-change-in-production")
 DEBUG = config("DEBUG", default=True, cast=bool)
 ALLOWED_HOSTS = config("ALLOWED_HOSTS", default="localhost,127.0.0.1", cast=Csv())
+
+# Render sets this automatically on web services.
+_render_host = os.environ.get("RENDER_EXTERNAL_HOSTNAME")
+if _render_host and _render_host not in ALLOWED_HOSTS:
+    ALLOWED_HOSTS.append(_render_host)
 
 INSTALLED_APPS = [
     "django.contrib.admin",
@@ -86,16 +93,22 @@ if USE_SQLITE:
         }
     }
 else:
-    DATABASES = {
-        "default": {
-            "ENGINE": "django.db.backends.postgresql",
-            "NAME": config("POSTGRES_DB", default="ecomm"),
-            "USER": config("POSTGRES_USER", default="ecomm"),
-            "PASSWORD": config("POSTGRES_PASSWORD", default="ecomm"),
-            "HOST": config("POSTGRES_HOST", default="localhost"),
-            "PORT": config("POSTGRES_PORT", default="5432"),
+    _database_url = os.environ.get("DATABASE_URL")
+    if _database_url:
+        DATABASES = {
+            "default": dj_database_url.parse(_database_url, conn_max_age=600)
         }
-    }
+    else:
+        DATABASES = {
+            "default": {
+                "ENGINE": "django.db.backends.postgresql",
+                "NAME": config("POSTGRES_DB", default="ecomm"),
+                "USER": config("POSTGRES_USER", default="ecomm"),
+                "PASSWORD": config("POSTGRES_PASSWORD", default="ecomm"),
+                "HOST": config("POSTGRES_HOST", default="localhost"),
+                "PORT": config("POSTGRES_PORT", default="5432"),
+            }
+        }
 
 if DEBUG:
     # Easier local testing; production keeps full validators below.
@@ -163,7 +176,17 @@ CORS_ALLOWED_ORIGINS = config(
 )
 CORS_ALLOW_CREDENTIALS = True
 
+CSRF_TRUSTED_ORIGINS = config("CSRF_TRUSTED_ORIGINS", default="", cast=Csv())
+if not CSRF_TRUSTED_ORIGINS:
+    CSRF_TRUSTED_ORIGINS = [
+        origin for origin in CORS_ALLOWED_ORIGINS if origin.startswith("http")
+    ]
+_backend_url = os.environ.get("RENDER_EXTERNAL_URL")
+if _backend_url and _backend_url not in CSRF_TRUSTED_ORIGINS:
+    CSRF_TRUSTED_ORIGINS.append(_backend_url)
+
 if not DEBUG:
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
     SECURE_SSL_REDIRECT = config("SECURE_SSL_REDIRECT", default=True, cast=bool)
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True

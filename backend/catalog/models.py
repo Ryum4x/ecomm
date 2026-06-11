@@ -2,13 +2,10 @@ from django.db import models
 
 
 class Product(models.Model):
-    """
-    Text-only catalog (no images per requirements).
-    stock_quantity supports realistic checkout validation.
-    """
-
     name = models.CharField(max_length=200)
     description = models.TextField(blank=True)
+    category = models.CharField(max_length=50, blank=True, default="")
+    image_url = models.CharField(max_length=500, blank=True, default="")
     price = models.DecimalField(max_digits=10, decimal_places=2)
     stock_quantity = models.PositiveIntegerField(default=0)
     is_active = models.BooleanField(default=True)

@@ -7,15 +7,72 @@ from catalog.models import Product
 
 User = get_user_model()
 
+# name, description, category, image, price, stock
 DEMO_PRODUCTS = [
-    ("Wireless Mouse", "Ergonomic wireless mouse with long battery life.", "24.99", 50),
-    ("Mechanical Keyboard", "RGB mechanical keyboard, blue switches.", "89.99", 30),
-    ("USB-C Hub", "7-in-1 USB-C hub with HDMI and SD card.", "45.00", 40),
-    ("Monitor Stand", "Aluminum monitor stand with cable management.", "32.50", 25),
-    ("Webcam HD", "1080p webcam with built-in microphone.", "59.99", 20),
-    ("Desk Lamp", "LED desk lamp with adjustable brightness.", "28.00", 35),
-    ("Laptop Sleeve", "13-inch padded laptop sleeve.", "19.99", 60),
-    ("Noise Cancelling Headphones", "Over-ear ANC headphones.", "149.99", 15),
+    (
+        "Essential White Tee",
+        "Premium organic cotton. Relaxed fit, everyday essential.",
+        "tops",
+        "/images/tee-white.png",
+        "32.00",
+        80,
+    ),
+    (
+        "Midnight Hoodie",
+        "Heavyweight fleece hoodie. Soft brushed interior.",
+        "tops",
+        "/images/hoodie-black.png",
+        "78.00",
+        45,
+    ),
+    (
+        "Vintage Denim Jacket",
+        "Classic indigo wash. Structured shoulders, timeless cut.",
+        "outerwear",
+        "/images/denim-jacket.png",
+        "120.00",
+        30,
+    ),
+    (
+        "Linen Resort Shirt",
+        "Breathable linen blend. Perfect for warm days.",
+        "tops",
+        "/images/linen-shirt.png",
+        "68.00",
+        50,
+    ),
+    (
+        "Camel Wool Coat",
+        "Double-breasted wool blend. Winter statement piece.",
+        "outerwear",
+        "/images/wool-coat.png",
+        "245.00",
+        20,
+    ),
+    (
+        "Sage Midi Dress",
+        "Flowing silhouette in soft sage green. Effortless elegance.",
+        "dresses",
+        "/images/midi-dress.png",
+        "95.00",
+        35,
+    ),
+    (
+        "Utility Cargo Pants",
+        "Relaxed tapered fit. Durable cotton twill.",
+        "bottoms",
+        "/images/cargo-pants.png",
+        "72.00",
+        40,
+    ),
+    (
+        "Heritage Leather Belt",
+        "Full-grain leather. Brushed brass buckle.",
+        "accessories",
+        "/images/leather-belt.png",
+        "48.00",
+        60,
+    ),
 ]
 
 ADMIN_USERNAME = "admin"
@@ -23,14 +80,16 @@ ADMIN_PASSWORD = "admin-change-me"
 
 
 class Command(BaseCommand):
-    help = "Seed demo products and an admin user for local development."
+    help = "Seed Loom clothing catalog and admin user."
 
     def handle(self, *args, **options):
-        for name, desc, price, stock in DEMO_PRODUCTS:
+        for name, desc, category, image, price, stock in DEMO_PRODUCTS:
             Product.objects.update_or_create(
                 name=name,
                 defaults={
                     "description": desc,
+                    "category": category,
+                    "image_url": image,
                     "price": Decimal(price),
                     "stock_quantity": stock,
                     "is_active": True,
@@ -46,7 +105,6 @@ class Command(BaseCommand):
                 "is_active": True,
             },
         )
-        # Always sync staff flags and password (fixes "already exists" with no password).
         admin.is_staff = True
         admin.is_superuser = True
         admin.is_active = True

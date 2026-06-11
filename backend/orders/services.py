@@ -16,11 +16,31 @@ class CheckoutError(Exception):
         super().__init__(message)
 
 
+def _save_profile_from_checkout(user, data: dict) -> None:
+    user.phone_number = data["phone_number"]
+    user.address_line1 = data["shipping_line1"]
+    user.address_line2 = data.get("shipping_line2", "")
+    user.city = data["shipping_city"]
+    user.state = data.get("shipping_state", "")
+    user.postal_code = data["shipping_postal_code"]
+    user.country = data["shipping_country"]
+    user.save(
+        update_fields=[
+            "phone_number",
+            "address_line1",
+            "address_line2",
+            "city",
+            "state",
+            "postal_code",
+            "country",
+        ]
+    )
+
+
 @transaction.atomic
-def checkout(user, shipping_address: str) -> Order:
+def checkout(user, shipping_data: dict) -> Order:
     """
-    Atomic checkout: lock stock, create order snapshots, clear cart.
-    select_for_update prevents overselling when two checkouts race.
+    Atomic checkout: validate cart, snapshot buyer + shipping + line items, clear cart.
     """
     try:
         cart = Cart.objects.select_related("user").prefetch_related("items__product").get(
@@ -43,12 +63,20 @@ def checkout(user, shipping_address: str) -> Order:
             )
         total += product.price * item.quantity
 
-    order = Order.objects.create(
+    order = Order(
         user=user,
+        buyer_username=user.username,
+        buyer_phone=shipping_data["phone_number"],
+        shipping_line1=shipping_data["shipping_line1"],
+        shipping_line2=shipping_data.get("shipping_line2", ""),
+        shipping_city=shipping_data["shipping_city"],
+        shipping_state=shipping_data.get("shipping_state", ""),
+        shipping_postal_code=shipping_data["shipping_postal_code"],
+        shipping_country=shipping_data["shipping_country"],
         total=total,
-        shipping_address=shipping_address.strip(),
         status=OrderStatus.PENDING,
     )
+    order.save()
 
     for item in items:
         product = Product.objects.select_for_update().get(pk=item.product_id)
@@ -64,4 +92,8 @@ def checkout(user, shipping_address: str) -> Order:
         )
 
     cart.items.all().delete()
+
+    if shipping_data.get("save_to_profile"):
+        _save_profile_from_checkout(user, shipping_data)
+
     return order

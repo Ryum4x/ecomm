@@ -1,12 +1,18 @@
 import { useCallback, useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import * as api from "../api";
+import ProductCard from "../components/ProductCard";
 import { useAuth } from "../context/AuthContext";
 import type { Product } from "../types";
 
+const CATEGORIES = ["", "tops", "outerwear", "dresses", "bottoms", "accessories"];
+
 export default function ShopPage() {
   const { isAuthenticated } = useAuth();
+  const [searchParams] = useSearchParams();
   const [products, setProducts] = useState<Product[]>([]);
   const [search, setSearch] = useState("");
+  const [category, setCategory] = useState(searchParams.get("category") || "");
   const [ordering, setOrdering] = useState("name");
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState<string | null>(null);
@@ -14,12 +20,20 @@ export default function ShopPage() {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const data = await api.fetchProducts({ search: search || undefined, ordering });
+      const data = await api.fetchProducts({
+        search: search || undefined,
+        ordering,
+        category: category || undefined,
+      });
       setProducts(data.results);
     } finally {
       setLoading(false);
     }
-  }, [search, ordering]);
+  }, [search, ordering, category]);
+
+  useEffect(() => {
+    setCategory(searchParams.get("category") || "");
+  }, [searchParams]);
 
   useEffect(() => {
     const t = setTimeout(load, 300);
@@ -28,36 +42,48 @@ export default function ShopPage() {
 
   async function handleAdd(product: Product) {
     if (!isAuthenticated) {
-      setMessage("Please log in to add items to your cart.");
+      setMessage("Sign in to add items to your bag.");
       return;
     }
     try {
       await api.addToCart(product.id, 1);
-      setMessage(`Added "${product.name}" to cart.`);
+      setMessage(`Added "${product.name}" to your bag.`);
     } catch {
-      setMessage("Could not add to cart. Check stock or try again.");
+      setMessage("Could not add to bag. Check stock or try again.");
     }
   }
 
   return (
-    <div className="page">
+    <div className="page shop-page">
       <div className="page-header">
         <h1>Shop</h1>
-        <p className="muted">Dashboard-style catalog — no images, sortable table.</p>
+        <p className="muted">Essentials and statement pieces for everyday wear.</p>
       </div>
 
-      <div className="toolbar">
+      <div className="shop-filters">
         <input
           type="search"
-          placeholder="Search products…"
+          placeholder="Search collection…"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          className="input"
+          className="input search-input"
         />
+        <div className="filter-pills">
+          {CATEGORIES.map((cat) => (
+            <button
+              key={cat || "all"}
+              type="button"
+              className={`pill ${category === cat ? "pill-active" : ""}`}
+              onClick={() => setCategory(cat)}
+            >
+              {cat ? cat.charAt(0).toUpperCase() + cat.slice(1) : "All"}
+            </button>
+          ))}
+        </div>
         <select
           value={ordering}
           onChange={(e) => setOrdering(e.target.value)}
-          className="select"
+          className="select sort-select"
           aria-label="Sort by"
         >
           <option value="name">Name A–Z</option>
@@ -76,47 +102,18 @@ export default function ShopPage() {
       )}
 
       {loading ? (
-        <p className="loading">Loading products…</p>
+        <div className="product-grid product-grid-loading">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <div key={i} className="skeleton-card" />
+          ))}
+        </div>
+      ) : products.length === 0 ? (
+        <p className="empty-state">No pieces match your filters.</p>
       ) : (
-        <div className="table-wrap">
-          <table className="data-table">
-            <thead>
-              <tr>
-                <th>Product</th>
-                <th>Description</th>
-                <th>Price</th>
-                <th>Stock</th>
-                <th></th>
-              </tr>
-            </thead>
-            <tbody>
-              {products.map((p) => (
-                <tr key={p.id}>
-                  <td className="cell-strong">{p.name}</td>
-                  <td className="cell-muted">{p.description}</td>
-                  <td>${p.price}</td>
-                  <td>{p.stock_quantity}</td>
-                  <td>
-                    <button
-                      type="button"
-                      className="btn btn-sm btn-primary"
-                      disabled={p.stock_quantity === 0}
-                      onClick={() => handleAdd(p)}
-                    >
-                      Add to cart
-                    </button>
-                  </td>
-                </tr>
-              ))}
-              {products.length === 0 && (
-                <tr>
-                  <td colSpan={5} className="empty">
-                    No products found.
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
+        <div className="product-grid">
+          {products.map((p) => (
+            <ProductCard key={p.id} product={p} onAdd={handleAdd} />
+          ))}
         </div>
       )}
     </div>

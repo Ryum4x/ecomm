@@ -6,6 +6,8 @@ import { getApiErrorMessage } from "../utils/apiError";
 const emptyForm: AdminProductInput = {
   name: "",
   description: "",
+  category: "tops",
+  image_url: "/images/tee-white.png",
   price: "",
   stock_quantity: 0,
   is_active: true,
@@ -46,6 +48,8 @@ export default function AdminProductsPage() {
     setForm({
       name: product.name,
       description: product.description,
+      category: product.category || "",
+      image_url: product.image_url || "",
       price: product.price,
       stock_quantity: product.stock_quantity,
       is_active: product.is_active,
@@ -104,6 +108,8 @@ export default function AdminProductsPage() {
       await api.updateAdminProduct(product.id, {
         name: product.name,
         description: product.description,
+        category: product.category || "",
+        image_url: product.image_url || "",
         price: product.price,
         stock_quantity: product.stock_quantity,
         is_active: !product.is_active,
@@ -141,6 +147,24 @@ export default function AdminProductsPage() {
               value={form.name}
               onChange={(e) => setForm({ ...form, name: e.target.value })}
               required
+            />
+          </label>
+          <label>
+            Category
+            <input
+              className="input"
+              value={form.category}
+              onChange={(e) => setForm({ ...form, category: e.target.value })}
+              placeholder="tops, dresses, outerwear…"
+            />
+          </label>
+          <label>
+            Image URL
+            <input
+              className="input"
+              value={form.image_url}
+              onChange={(e) => setForm({ ...form, image_url: e.target.value })}
+              placeholder="/images/tee-white.png"
             />
           </label>
           <label>

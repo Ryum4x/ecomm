@@ -19,7 +19,7 @@ class CheckoutView(APIView):
         serializer = CheckoutSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         try:
-            order = checkout(request.user, serializer.validated_data["shipping_address"])
+            order = checkout(request.user, serializer.validated_data)
         except CheckoutError as exc:
             return Response(
                 {"detail": exc.message, "code": exc.code},
@@ -29,8 +29,6 @@ class CheckoutView(APIView):
 
 
 class OrderHistoryView(generics.ListAPIView):
-    """User purchase history."""
-
     serializer_class = OrderSerializer
     permission_classes = [permissions.IsAuthenticated]
 
@@ -47,13 +45,17 @@ class OrderDetailView(generics.RetrieveAPIView):
 
 
 class AdminOrderListView(generics.ListAPIView):
-    """Staff dashboard: all orders with customer info."""
-
     serializer_class = OrderSerializer
     permission_classes = [IsAdminUser]
     queryset = Order.objects.select_related("user").prefetch_related("items")
     filterset_fields = ["status"]
-    search_fields = ["user__username", "user__email", "shipping_address"]
+    search_fields = [
+        "buyer_username",
+        "buyer_phone",
+        "shipping_address",
+        "shipping_city",
+        "shipping_country",
+    ]
     ordering_fields = ["created_at", "total", "status"]
 
 

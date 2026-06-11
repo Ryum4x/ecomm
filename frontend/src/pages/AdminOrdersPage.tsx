@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import * as api from "../api";
 import StatusBadge from "../components/StatusBadge";
 import type { Order, OrderStatus } from "../types";
+import { formatDateTime, formatShippingAddress } from "../utils/format";
 
 const STATUSES: OrderStatus[] = [
   "pending",
@@ -42,12 +43,12 @@ export default function AdminOrdersPage() {
 
   return (
     <section className="admin-section">
-      <p className="muted">Track customer orders and update delivery status.</p>
+      <p className="muted">Track orders, customer info, and delivery status.</p>
 
       <div className="toolbar">
         <input
           type="search"
-          placeholder="Search customer or address…"
+          placeholder="Search customer, phone, or address…"
           className="input"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
@@ -70,52 +71,65 @@ export default function AdminOrdersPage() {
       {loading ? (
         <p className="loading">Loading orders…</p>
       ) : (
-        <div className="table-wrap">
-          <table className="data-table">
-            <thead>
-              <tr>
-                <th>Order</th>
-                <th>Customer</th>
-                <th>Total</th>
-                <th>Status</th>
-                <th>Date</th>
-                <th>Update</th>
-              </tr>
-            </thead>
-            <tbody>
-              {orders.map((o) => (
-                <tr key={o.id}>
-                  <td>#{o.id}</td>
-                  <td>{o.user_username}</td>
-                  <td>${o.total}</td>
-                  <td>
-                    <StatusBadge status={o.status} />
-                  </td>
-                  <td>{new Date(o.created_at).toLocaleDateString()}</td>
-                  <td>
-                    <select
-                      className="select select-sm"
-                      value={o.status}
-                      onChange={(e) => updateStatus(o.id, e.target.value as OrderStatus)}
-                    >
-                      {STATUSES.map((s) => (
-                        <option key={s} value={s}>
-                          {s}
-                        </option>
-                      ))}
-                    </select>
-                  </td>
-                </tr>
-              ))}
-              {orders.length === 0 && (
-                <tr>
-                  <td colSpan={6} className="empty">
-                    No orders match your filters.
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
+        <div className="orders-list">
+          {orders.map((o) => (
+            <article key={o.id} className="card order-card">
+              <header className="order-header">
+                <span>Order #{o.id}</span>
+                <StatusBadge status={o.status} />
+                <span className="muted">{formatDateTime(o.created_at)}</span>
+              </header>
+              <div className="order-meta">
+                <p>
+                  <strong>Customer:</strong> {o.buyer_username}
+                </p>
+                <p>
+                  <strong>Phone:</strong> {o.buyer_phone || "—"}
+                </p>
+                <p>
+                  <strong>Total:</strong> ${o.total}
+                </p>
+                <p>
+                  <strong>Address:</strong> {formatShippingAddress(o)}
+                </p>
+              </div>
+              <table className="data-table compact">
+                <thead>
+                  <tr>
+                    <th>Product</th>
+                    <th>Price</th>
+                    <th>Qty</th>
+                    <th>Line total</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {o.items.map((item) => (
+                    <tr key={item.id}>
+                      <td>{item.product_name}</td>
+                      <td>${item.unit_price}</td>
+                      <td>{item.quantity}</td>
+                      <td>${item.line_total}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              <label className="status-update">
+                Update delivery status
+                <select
+                  className="select select-sm"
+                  value={o.status}
+                  onChange={(e) => updateStatus(o.id, e.target.value as OrderStatus)}
+                >
+                  {STATUSES.map((s) => (
+                    <option key={s} value={s}>
+                      {s}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </article>
+          ))}
+          {orders.length === 0 && <p className="muted">No orders match your filters.</p>}
         </div>
       )}
     </section>

@@ -4,9 +4,11 @@ import type {
   AdminProductInput,
   AuthTokens,
   Cart,
+  CheckoutInput,
   Order,
   Paginated,
   Product,
+  ProfileInput,
   User,
 } from "../types";
 
@@ -30,9 +32,15 @@ export async function fetchMe(): Promise<User> {
   return data;
 }
 
+export async function updateProfile(payload: Partial<ProfileInput>): Promise<User> {
+  const { data } = await api.patch<User>(`${AUTH_BASE}/me/`, payload);
+  return data;
+}
+
 export async function fetchProducts(params?: {
   search?: string;
   ordering?: string;
+  category?: string;
   page?: number;
 }): Promise<Paginated<Product>> {
   const { data } = await api.get<Paginated<Product>>("/products/", { params });
@@ -56,10 +64,8 @@ export async function removeCartItem(itemId: number): Promise<void> {
   await api.delete(`/cart/items/${itemId}/`);
 }
 
-export async function checkout(shippingAddress: string): Promise<Order> {
-  const { data } = await api.post<Order>("/orders/checkout/", {
-    shipping_address: shippingAddress,
-  });
+export async function checkout(payload: CheckoutInput): Promise<Order> {
+  const { data } = await api.post<Order>("/orders/checkout/", payload);
   return data;
 }
 

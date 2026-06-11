@@ -1,0 +1,22 @@
+# Copy to terraform.tfvars when you have AWS credits (e.g. $200).
+#   copy terraform.tfvars.credits.example terraform.tfvars
+#
+# If you still see FreeTierRestrictionError, your ACCOUNT is on the Free plan:
+#   - use db.t3.micro and db_backup_retention_period = 0 (below)
+# After Billing → upgrade plan, you can use db.t3.small and 7-day backups.
+
+aws_region = "ap-northeast-1"
+
+db_password                  = "CHANGE_ME_STRONG_PASSWORD"
+db_instance_class            = "db.t3.micro"
+db_backup_retention_period   = 0
+db_allocated_storage         = 30
+db_max_allocated_storage     = 100
+
+backend_cpu      = 1024
+backend_memory   = 2048
+frontend_cpu     = 512
+frontend_memory  = 1024
+ecs_desired_count = 1
+
+deploy_services = false

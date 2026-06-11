@@ -12,7 +12,8 @@ class ProductViewSet(viewsets.ReadOnlyModelViewSet):
     serializer_class = ProductSerializer
     permission_classes = [permissions.AllowAny]
     queryset = Product.objects.filter(is_active=True)
-    search_fields = ["name", "description"]
+    search_fields = ["name", "description", "category"]
+    filterset_fields = ["category"]
     ordering_fields = ["name", "price", "created_at"]
 
 
